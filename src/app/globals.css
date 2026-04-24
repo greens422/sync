@@ -1,26 +1,339 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #07060d;
+  --foreground: #f5f0ff;
+  --foreground-muted: rgba(245, 240, 255, 0.62);
+
+  /* Chakra palette — soft, modern, slightly desaturated */
+  --c-root: #ff5a7a;
+  --c-sacral: #ff9a5a;
+  --c-solar: #f4cf5c;
+  --c-heart: #6fd6a7;
+  --c-throat: #5ec1ef;
+  --c-third-eye: #8c82ff;
+  --c-crown: #c98cea;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-c-root: var(--c-root);
+  --color-c-sacral: var(--c-sacral);
+  --color-c-solar: var(--c-solar);
+  --color-c-heart: var(--c-heart);
+  --color-c-throat: var(--c-throat);
+  --color-c-third-eye: var(--c-third-eye);
+  --color-c-crown: var(--c-crown);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-feature-settings: "ss01", "cv11";
+  /* Zoomed-out canvas — effective 80% scale, so more of the chakra flow
+     is visible at once without resizing every utility. */
+  zoom: 0.8;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* A very soft fixed base — per-section backdrops do the real coloring. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: var(--background);
+  pointer-events: none;
+}
+
+/* Subtle film grain to keep things feeling analog / energetic, not plasticky */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* ===================== Typography ===================== */
+.display {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.015em;
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--foreground-muted);
+  font-weight: 400;
+}
+
+h1, h2, h3 {
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+/* Per-section chakra accent (set --chakra on the section) */
+.section {
+  --chakra: var(--c-root);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* Section backdrop layers. All variables are set inline per-section. */
+.section-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.section-bg::before,
+.section-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Dominant ambient: a very tall vertical gradient that keeps the section's
+   chakra color present from top to bottom — no hard cuts at the edges. */
+.section-bg::before {
+  background:
+    radial-gradient(ellipse 150% 120% at 50% 50%,
+      color-mix(in srgb, var(--chakra) 42%, transparent) 0%,
+      color-mix(in srgb, var(--chakra) 26%, transparent) 35%,
+      color-mix(in srgb, var(--chakra) 14%, transparent) 65%,
+      color-mix(in srgb, var(--chakra) 6%, transparent) 90%,
+      transparent 100%);
+}
+
+/* Secondary off-center orbs for organic, painterly depth. */
+.section-bg::after {
+  background:
+    radial-gradient(ellipse 70% 60% at 20% 25%,
+      color-mix(in srgb, var(--chakra) 28%, transparent) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 82% 72%,
+      color-mix(in srgb, var(--chakra) 22%, transparent) 0%, transparent 70%);
+  filter: blur(60px);
+  animation: drift 22s ease-in-out infinite;
+}
+
+/* Long, soft seams that carry each neighbor's color well into this section
+   so the transitions read as a continuous ascent rather than stacked blocks. */
+.section-seam-top,
+.section-seam-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.section-seam-top {
+  top: 0;
+  height: 55%;
+  background:
+    radial-gradient(ellipse 120% 100% at 50% 0%,
+      color-mix(in srgb, var(--prev-chakra, transparent) 48%, transparent) 0%,
+      color-mix(in srgb, var(--prev-chakra, transparent) 22%, transparent) 45%,
+      transparent 90%);
+}
+
+.section-seam-bottom {
+  bottom: 0;
+  height: 55%;
+  background:
+    radial-gradient(ellipse 120% 100% at 50% 100%,
+      color-mix(in srgb, var(--next-chakra, transparent) 48%, transparent) 0%,
+      color-mix(in srgb, var(--next-chakra, transparent) 22%, transparent) 45%,
+      transparent 90%);
+}
+
+.accent {
+  color: var(--chakra);
+}
+
+.hairline {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--chakra, #fff) 60%, transparent),
+    transparent
+  );
+}
+
+.chakra-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--chakra, #fff);
+  box-shadow: 0 0 10px var(--chakra, #fff);
+}
+
+/* ===================== Keyframes ===================== */
+@keyframes breathe {
+  0%, 100% { transform: scale(1);    opacity: 0.75; }
+  50%      { transform: scale(1.04); opacity: 1; }
+}
+
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(20px, -24px); }
+}
+
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes spin-reverse { to { transform: rotate(-360deg); } }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 1; }
+}
+
+.animate-breathe     { animation: breathe 7s ease-in-out infinite; }
+.animate-drift       { animation: drift 16s ease-in-out infinite; }
+.animate-spin-slow   { animation: spin-slow 60s linear infinite; }
+.animate-spin-reverse{ animation: spin-reverse 80s linear infinite; }
+.animate-fade-up     { animation: fade-up 0.9s ease-out forwards; }
+.animate-shimmer     { animation: shimmer 3.5s ease-in-out infinite; }
+
+/* ===================== Glow helpers ===================== */
+.glow-soft {
+  box-shadow:
+    0 0 40px color-mix(in srgb, var(--chakra, #fff) 25%, transparent),
+    0 0 90px color-mix(in srgb, var(--chakra, #fff) 12%, transparent);
+}
+
+.text-glow-soft {
+  text-shadow: 0 0 24px color-mix(in srgb, var(--chakra, #fff) 45%, transparent);
+}
+
+/* ===================== Glass card — gentle ===================== */
+.card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 20px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: border-color 0.5s ease, background 0.5s ease, transform 0.5s ease;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--chakra, #fff) 35%, transparent);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+/* ===================== Buttons — refined ===================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 26px;
+  border-radius: 999px;
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  transition: background 0.4s ease, border-color 0.4s ease, transform 0.4s ease,
+    box-shadow 0.4s ease, color 0.4s ease;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.btn-primary {
+  background: var(--chakra, var(--c-crown));
+  color: #0a0814;
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--chakra, var(--c-crown)) 40%, transparent);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--foreground);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.btn-ghost:hover {
+  border-color: color-mix(in srgb, var(--chakra, #fff) 55%, transparent);
+  color: var(--chakra, var(--foreground));
+}
+
+/* ===================== Chakra-accent gradient text ===================== */
+.accent-text {
+  background: linear-gradient(
+    135deg,
+    var(--chakra, #fff) 0%,
+    color-mix(in srgb, var(--chakra, #fff) 50%, #fff) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ===================== Side chakra nav ===================== */
+.chakra-nav-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  transition: all 0.5s ease;
+}
+.chakra-nav-dot.active {
+  width: 22px;
+  border-radius: 999px;
+  background: var(--dot-color, #fff);
+  box-shadow: 0 0 12px var(--dot-color, #fff);
+}
+
+/* ===================== Scrollbar ===================== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    var(--c-root),
+    var(--c-sacral),
+    var(--c-solar),
+    var(--c-heart),
+    var(--c-throat),
+    var(--c-third-eye),
+    var(--c-crown)
+  );
+  border-radius: 999px;
+}
+
+/* ===================== Nav blur ===================== */
+.nav-blur {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(7, 6, 13, 0.55);
 }
